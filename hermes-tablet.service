@@ -1,0 +1,14 @@
+[Unit]
+Description=Hermes Tablet Voice UI
+After=network.target hermes-gateway.service
+
+[Service]
+Type=simple
+WorkingDirectory=/home/cribe/GitRepos/hermes-tablet
+ExecStart=/home/cribe/.hermes/hermes-agent/venv/bin/uvicorn main:app --host 0.0.0.0 --port 8766 --workers 1
+Restart=on-failure
+RestartSec=5
+Environment=PATH=/home/cribe/.hermes/hermes-agent/venv/bin:/usr/local/bin:/usr/bin:/bin
+
+[Install]
+WantedBy=default.target

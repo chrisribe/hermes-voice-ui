@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Hey Bob</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c26;
+    --accent: #7c6af7;
+    --accent2: #a78bfa;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --red: #ef4444;
+    --green: #22c55e;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; overflow-x: hidden; }
+
+  body { display: flex; flex-direction: column; align-items: center; padding: 20px 16px 220px; min-height: 100%; }
+
+  header { width: 100%; max-width: 480px; display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+  header .logo { font-size: 28px; }
+  header h1 { font-size: 22px; font-weight: 700; background: linear-gradient(135deg, var(--accent2), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  header .status { margin-left: auto; font-size: 11px; color: var(--muted); background: var(--surface2); padding: 4px 10px; border-radius: 20px; }
+  header .status.live { color: var(--green); }
+
+  /* BIG MIC BUTTON — fixed at bottom */
+  #micBtn {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 160px; height: 160px; border-radius: 50%; border: none; cursor: pointer;
+    background: radial-gradient(circle at 30% 30%, #6d5be8, #4c3bc0);
+    box-shadow: 0 0 40px rgba(124,106,247,0.4), 0 8px 32px rgba(0,0,0,0.5);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    transition: all 0.15s ease; font-size: 48px;
+    user-select: none; -webkit-user-select: none;
+    z-index: 100;
+  }
+  #micBtn.recording {
+    background: radial-gradient(circle at 30% 30%, #dc2626, #991b1b);
+    box-shadow: 0 0 60px rgba(239,68,68,0.6), 0 8px 32px rgba(0,0,0,0.5);
+    animation: pulse 1s infinite;
+  }
+  #micBtn.thinking {
+    background: radial-gradient(circle at 30% 30%, #0891b2, #0c4a6e);
+    box-shadow: 0 0 50px rgba(8,145,178,0.5);
+    animation: spin-glow 2s linear infinite;
+  }
+  #micBtn.speaking {
+    background: radial-gradient(circle at 30% 30%, #16a34a, #14532d);
+    box-shadow: 0 0 50px rgba(22,163,74,0.5);
+  }
+  #micBtn:active { transform: scale(0.94); }
+  #micBtn .mic-label { font-size: 13px; color: rgba(255,255,255,0.7); font-weight: 600; letter-spacing: 0.5px; }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 40px rgba(239,68,68,0.5); }
+    50% { box-shadow: 0 0 80px rgba(239,68,68,0.8); }
+  }
+  @keyframes spin-glow {
+    0%, 100% { box-shadow: 0 0 50px rgba(8,145,178,0.4); }
+    50% { box-shadow: 0 0 80px rgba(8,145,178,0.8); }
+  }
+
+  #statusMsg { position: fixed; bottom: 200px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 15px; color: var(--muted); text-align: center; z-index: 100; }
+
+  /* RESPONSE BUBBLE */
+  #responseCard {
+    width: 100%; max-width: 480px; margin-top: 28px;
+    background: var(--surface); border-radius: var(--radius); padding: 20px;
+    border: 1px solid rgba(124,106,247,0.15); display: none;
+  }
+  #responseCard.visible { display: block; }
+  .bubble-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .you-text { font-size: 14px; color: var(--muted); font-style: italic; margin-bottom: 14px; }
+  .bob-text { font-size: 16px; line-height: 1.6; color: var(--text); }
+
+  /* TEXT INPUT */
+  .text-row { width: 100%; max-width: 480px; margin-top: 24px; display: flex; gap: 10px; }
+  #textInput {
+    flex: 1; background: var(--surface); border: 1px solid var(--surface2); border-radius: 12px;
+    color: var(--text); font-size: 15px; padding: 12px 16px; outline: none;
+    -webkit-appearance: none;
+  }
+  #textInput:focus { border-color: var(--accent); }
+  #textInput::placeholder { color: var(--muted); }
+  #sendBtn {
+    background: var(--accent); border: none; border-radius: 12px; color: #fff;
+    font-size: 20px; width: 48px; cursor: pointer; transition: opacity 0.15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #sendBtn:active { opacity: 0.7; }
+
+  /* HISTORY */
+  #history { width: 100%; max-width: 480px; margin-top: 24px; display: flex; flex-direction: column; gap: 12px; }
+  .hist-item { background: var(--surface2); border-radius: 12px; padding: 14px; font-size: 13px; line-height: 1.5; }
+  .hist-q { color: var(--muted); margin-bottom: 4px; }
+  .hist-a { color: var(--text); }
+
+  audio { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="logo">🤖</span>
+  <h1>Hey Bob</h1>
+  <button id="wakeToggle" onclick="toggleWake()" style="margin-left:auto;background:var(--surface2);border:1px solid rgba(124,106,247,0.3);color:var(--text);border-radius:20px;padding:4px 12px;font-size:11px;cursor:pointer;">👂 Wake: ...</button>
+  <span class="status" id="connStatus">connecting…</span>
+</header>
+
+<button id="micBtn" ontouchstart="handleMicTouch(event)" ontouchend="handleMicRelease(event)"
+        onmousedown="handleMicTouch(event)" onmouseup="handleMicRelease(event)">
+  <span id="micIcon">🎤</span>
+  <span class="mic-label" id="micLabel">Hold to speak</span>
+</button>
+
+<div id="statusMsg">Say something to Bob</div>
+
+<div id="responseCard">
+  <div class="bubble-label">You asked</div>
+  <div class="you-text" id="youText"></div>
+  <div class="bubble-label">Bob says</div>
+  <div class="bob-text" id="bobText"></div>
+</div>
+
+<div class="text-row">
+  <input id="textInput" type="text" placeholder="Or type here…" autocomplete="off" autocorrect="off"
+         onkeydown="if(event.key==='Enter') sendText()">
+  <button id="sendBtn" onclick="sendText()">↑</button>
+</div>
+
+<div id="history"></div>
+<button id="playBtn" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:999; padding:28px 60px; font-size:24px; background:#16a34a; color:#fff; border:none; border-radius:20px; cursor:pointer; box-shadow:0 8px 40px rgba(22,163,74,0.6);">🔊 Tap to Play Reply</button>
+<audio id="ackPlayer"></audio>
+  <audio id="player"></audio>
+
+<script>
+const BASE = window.location.origin;
+let mediaRecorder = null;
+let audioChunks = [];
+let recording = false;
+let wakeActive = true;  // wake word listening on by default
+let wakeRecognition = null;
+
+const micBtn    = document.getElementById('micBtn');
+const micIcon   = document.getElementById('micIcon');
+const micLabel  = document.getElementById('micLabel');
+const statusMsg = document.getElementById('statusMsg');
+const connStatus= document.getElementById('connStatus');
+const respCard  = document.getElementById('responseCard');
+const youText   = document.getElementById('youText');
+const bobText   = document.getElementById('bobText');
+const ackPlayer = document.getElementById('ackPlayer');
+const player    = document.getElementById('player');
+const histEl    = document.getElementById('history');
+const playBtn   = document.getElementById('playBtn');
+const wakeToggle= document.getElementById('wakeToggle');
+
+// Ping server
+fetch(BASE + '/ack.mp3')
+  .then(() => { connStatus.textContent = 'online ✓'; connStatus.classList.add('live'); startWake(); })
+  .catch(() => { connStatus.textContent = 'offline ✗'; });
+
+// ── Wake word via Whisper ─────────────────────────────────────
+let wakeStream = null;
+let wakeRecorder = null;
+let wakeRunning = false;
+
+async function startWake() {
+  if (!navigator.mediaDevices) {
+    wakeToggle.textContent = '🎙️ Wake N/A';
+    wakeActive = false;
+    return;
+  }
+  try {
+    wakeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    wakeRunning = true;
+    wakeToggle.textContent = '👂 Wake: ON';
+    wakeLoop();
+  } catch(e) {
+    wakeToggle.textContent = '😴 Wake: OFF';
+    wakeActive = false;
+  }
+}
+
+function wakeLoop() {
+  if (!wakeActive || !wakeRunning || recording) {
+    setTimeout(wakeLoop, 500);
+    return;
+  }
+  const mimeType = ['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus','audio/ogg','audio/mp4']
+    .find(t => MediaRecorder.isTypeSupported(t)) || '';
+  const rec = new MediaRecorder(wakeStream, mimeType ? { mimeType } : {});
+  const chunks = [];
+  rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+  rec.onstop = async () => {
+    if (!wakeActive || recording) { setTimeout(wakeLoop, 200); return; }
+    const blob = new Blob(chunks, { type: mimeType || 'audio/webm' });
+    if (blob.size < 1000) { setTimeout(wakeLoop, 100); return; }
+    try {
+      const fd = new FormData();
+      fd.append('audio', blob, 'wake.webm');
+      const res = await fetch(BASE + '/wake', { method: 'POST', body: fd });
+      const data = await res.json();
+      const t = (data.transcript || '').toLowerCase();
+      if (t && !data.silent) statusMsg.textContent = '👂 ' + t;
+      if (data.triggered) {
+        statusMsg.textContent = '✅ Wake word heard!';
+        startRecord({preventDefault:()=>{}});
+        setTimeout(() => { if (recording) stopRecord({preventDefault:()=>{}}); }, 5000);
+        return;  // wakeLoop resumes via resumeWake() after response
+      }
+    } catch(e) {}
+    setTimeout(wakeLoop, 100);
+  };
+  rec.start();
+  setTimeout(() => { try { rec.stop(); } catch(e){} }, 1500);
+}
+
+function toggleWake() {
+  wakeActive = !wakeActive;
+  if (wakeActive) {
+    wakeToggle.textContent = '👂 Wake: ON';
+    if (!wakeStream) startWake(); else wakeLoop();
+  } else {
+    wakeToggle.textContent = '😴 Wake: OFF';
+    statusMsg.textContent = 'Ready';
+  }
+}
+
+function resumeWake() {
+  if (wakeActive) setTimeout(wakeLoop, 1000);
+}
+
+function setState(state) {
+  micBtn.className = state;
+  if (state === 'recording') { micIcon.textContent = '⏹️'; micLabel.textContent = 'Release to send'; statusMsg.textContent = '🔴 Recording…'; }
+  else if (state === 'thinking') { micIcon.textContent = '⏳'; micLabel.textContent = 'Thinking…'; statusMsg.textContent = '🔄 Processing…'; }
+  else if (state === 'speaking') { micIcon.textContent = '⏹️'; micLabel.textContent = 'Tap to stop'; statusMsg.textContent = '🔊 Bob is speaking'; }
+  else { micIcon.textContent = '🎤'; micLabel.textContent = 'Hold to speak'; statusMsg.textContent = 'Ready'; }
+}
+
+function stopAudio() {
+  player.pause();
+  player.currentTime = 0;
+  clearTimeout(window._audioFallback);
+  setState('');
+  playBtn.style.display = 'none';
+  recording = false;
+  resumeWake();
+}
+
+function handleMicTouch(e) {
+  e.preventDefault();
+  if (micBtn.classList.contains('speaking')) { stopAudio(); return; }
+  startRecord(e);
+}
+
+function handleMicRelease(e) {
+  e.preventDefault();
+  if (micBtn.classList.contains('speaking')) return;  // already handled
+  stopRecord(e);
+}
+
+async function startRecord(e) {
+  e.preventDefault();
+  if (recording) return;
+  recording = true;
+  audioChunks = [];
+  try {
+    // Reuse wake stream if available, otherwise open a new one
+    const stream = wakeStream || await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    // Pick a MIME type the browser actually supports
+    const mimeType = ['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus','audio/ogg','audio/mp4']
+      .find(t => MediaRecorder.isTypeSupported(t)) || '';
+    mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : {});
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+    mediaRecorder.start();
+    setState('recording');
+  } catch(err) {
+    recording = false;
+    statusMsg.textContent = '❌ Mic error: ' + err.message;
+    setState('');
+  }
+}
+
+async function stopRecord(e) {
+  e.preventDefault();
+  if (!recording || !mediaRecorder) return;
+  recording = false;
+  setState('thinking');
+  mediaRecorder.stop();
+  // Only stop tracks if we opened a separate stream (not the shared wake stream)
+  if (mediaRecorder.stream !== wakeStream) {
+    mediaRecorder.stream.getTracks().forEach(t => t.stop());
+  }
+
+  // Visual flash on submit — no audio ack needed
+  micBtn.style.boxShadow = '0 0 80px rgba(255,255,255,0.6)';
+  setTimeout(() => { micBtn.style.boxShadow = ''; }, 300);
+
+  mediaRecorder.onstop = async () => {
+    const blob = new Blob(audioChunks, { type: 'audio/webm' });
+    const fd = new FormData();
+    fd.append('audio', blob, 'rec.webm');
+    try {
+      const res = await fetch(BASE + '/ask', { method: 'POST', body: fd });
+      const data = await res.json();
+      showResponse(data);
+    } catch(err) {
+      statusMsg.textContent = '❌ Error: ' + err.message;
+      setState('');
+    }
+  };
+}
+
+function sendText() {
+  const t = document.getElementById('textInput').value.trim();
+  if (!t) return;
+  document.getElementById('textInput').value = '';
+  setState('thinking');
+  fetch(BASE + '/ask-text', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: t })
+  }).then(r => r.json()).then(showResponse)
+    .catch(err => { statusMsg.textContent = '❌ ' + err.message; setState(''); });
+}
+
+function showResponse(data) {
+  youText.textContent = data.transcript || '…';
+  bobText.textContent = data.response || '(no response)';
+  respCard.classList.add('visible');
+
+  // Add to history
+  const item = document.createElement('div');
+  item.className = 'hist-item';
+  item.innerHTML = `<div class="hist-q">❓ ${escHtml(data.transcript)}</div><div class="hist-a">💬 ${escHtml(data.response)}</div>`;
+  histEl.prepend(item);
+  if (histEl.children.length > 8) histEl.removeChild(histEl.lastChild);
+
+  if (data.audio_url) {
+    setState('speaking');
+    player.src = BASE + data.audio_url;
+    player.load();  // pre-buffer
+    // Clear any previous onended
+    player.onended = null;
+    const resetState = () => { setState(''); playBtn.style.display = 'none'; statusMsg.textContent = 'Ready'; recording = false; };
+    player.onended = resetState;
+    // Fallback: if onended never fires (e.g. partial content), reset after 30s
+    const fallback = setTimeout(resetState, 30000);
+    window._audioFallback = fallback;
+    player.onended = () => { clearTimeout(fallback); resetState(); resumeWake(); };
+    player.play().catch(() => {
+      clearTimeout(fallback);
+      playBtn.style.display = 'block';
+      playBtn.onclick = () => { player.play(); playBtn.style.display = 'none'; };
+    });
+  } else {
+    setState('');
+    recording = false;
+  }
+}
+
+function escHtml(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+</script>
+</body>
+</html>

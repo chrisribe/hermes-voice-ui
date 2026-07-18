@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.env
+*.bak
+audio_*.mp3
+audio_*.wav
+ack.mp3
+*.onnx
+*.onnx.json
+venv/
+.venv/
